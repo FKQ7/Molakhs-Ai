@@ -1,0 +1,58 @@
+{% extends "summaries/base.html" %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12 space-y-10">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <span class="section-eyebrow mb-3">لوحة التحكم الداكنة</span>
+            <h1 class="text-3xl font-semibold text-[var(--text-primary)]">ملخصاتي</h1>
+            <p class="text-sm text-[var(--text-secondary)] mt-2">كل ما أنشأته مرتّب بحسب الأحدث مع لمسة عربية عصرية.</p>
+        </div>
+        <div class="flex flex-wrap gap-3 w-full sm:w-auto">
+            <a href="{% url 'upload_file' %}" class="btn-primary text-sm flex-1 sm:flex-none">رفع ملف جديد</a>
+            <a href="{% url 'home' %}" class="btn-secondary text-sm flex-1 sm:flex-none">العودة للرئيسية</a>
+        </div>
+    </div>
+
+    {% if page_obj %}
+    <div class="grid-auto-fit">
+        {% for summary in page_obj %}
+        <article class="glass-panel p-6 flex flex-col gap-4 rounded-3xl border border-[var(--border-color)] hover:border-[var(--accent)] transition">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-lg font-semibold text-[var(--text-primary)] truncate">{{ summary.uploaded_file.original_filename }}</h2>
+                <span class="chip text-xs {% if summary.language == 'both' %}chip-accent{% endif %}">
+                    {% if summary.language == 'ar' %}عربي{% elif summary.language == 'en' %}English{% else %}عربي + English{% endif %}
+                </span>
+            </div>
+            <p class="text-sm text-[var(--text-secondary)] line-clamp-4">{{ summary.one_sentence_summary }}</p>
+            <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>تاريخ الإنشاء {{ summary.created_at|date:"Y/m/d" }}</span>
+                <div class="flex items-center gap-3">
+                    <a href="{% url 'summary_detail' summary.id %}" class="text-[var(--accent)] hover:underline">عرض التفاصيل</a>
+                    <a href="{% url 'summary_chat' summary.id %}" class="text-[var(--accent)] hover:underline">دردشة</a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="flex flex-wrap items-center justify-center gap-3 mt-8 text-sm text-[var(--text-secondary)]">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn-secondary !px-4 !py-2">السابق</a>
+        {% endif %}
+        <span class="px-4 py-2 rounded-full border border-[var(--border-color)]">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn-secondary !px-4 !py-2">التالي</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="glass-panel p-12 text-center space-y-4 rounded-[2.5rem] border border-[var(--border-color)]">
+        <p class="text-xl text-[var(--text-primary)]">لا توجد ملخصات بعد</p>
+        <p class="text-sm text-[var(--text-secondary)]">الواجهة الداكنة بانتظار أول ملف تقوم برفعه.</p>
+        <a href="{% url 'upload_file' %}" class="btn-primary text-base">ارفع ملفك الآن</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

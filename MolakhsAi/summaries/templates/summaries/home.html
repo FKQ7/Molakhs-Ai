@@ -1,0 +1,157 @@
+{% extends "summaries/base.html" %}
+{% load static %}
+
+{% block page_content %}
+<div class="relative overflow-hidden">
+    <div class="absolute inset-0 opacity-40 pointer-events-none">
+        <div class="w-[70vmax] h-[70vmax] bg-[radial-gradient(circle,rgba(0,229,100,0.18),transparent)] blur-[120px] absolute -top-1/2 end-0"></div>
+    </div>
+
+    <div class="container mx-auto px-4 py-12 relative z-10 space-y-16">
+        <section class="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center">
+            <div class="space-y-6">
+                <span class="section-eyebrow">منصة عربية داكنة</span>
+                <h1 class="text-4xl md:text-5xl font-semibold leading-tight text-[var(--text-primary)]">
+                    واجهة حديثة تحوّل مذكراتك إلى ملخصات عربية أنيقة في أقل من دقيقة
+                </h1>
+                <p class="text-lg text-[var(--text-secondary)] leading-relaxed">
+                    لون داكن برّاق #121212 مع أخضر نيوني #00E564 يمنحك تجربة عربية معاصرة، سواء كنت طالباً أو مدرباً أو صانع محتوى.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'upload_file' %}" class="btn-primary text-base">ابدأ رفع ملفك الآن</a>
+                    <a href="{% url 'my_summaries' %}" class="btn-secondary text-base">لوحة ملخصاتك</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-primary text-base">أنشئ حساباً مجاناً</a>
+                    <a href="{% url 'login' %}" class="btn-secondary text-base">لدي حساب بالفعل</a>
+                    {% endif %}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                    <div class="glass-panel p-4 rounded-2xl">
+                        <p class="text-3xl font-semibold text-[var(--text-primary)] mb-1">+1500</p>
+                        <p class="text-[var(--text-secondary)]">ملف تم تلخيصه</p>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl">
+                        <p class="text-3xl font-semibold text-[var(--text-primary)] mb-1">&lt; 60 ثانية</p>
+                        <p class="text-[var(--text-secondary)]">متوسط وقت الإنتاج</p>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl">
+                        <p class="text-3xl font-semibold text-[var(--text-primary)] mb-1">٣ لغات</p>
+                        <p class="text-[var(--text-secondary)]">عربي • إنجليزي • مزدوج</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center lg:justify-end">
+                <img src="{% static 'Images/Header_Image.png' %}" alt="Header Illustration" class="w-full h-auto object-contain drop-shadow-2xl hover:scale-[1.02] transition-transform duration-500">
+            </div>
+        </section>
+
+        <section class="space-y-8">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <span class="section-eyebrow">مزايا الواجهة</span>
+                    <h2 class="section-title mt-3">تصميم عربي ذكي يتكيف مع كل الشاشات</h2>
+                </div>
+                <p class="text-sm text-[var(--text-secondary)] max-w-xl">
+                    اخترنا تدرجات داكنة #121212 مع وميض أخضر #00E564 ليشعر المستخدم بالتركيز والهدوء أثناء الدراسة.
+                </p>
+            </div>
+            <div class="grid-responsive">
+                <article class="surface-panel p-6 space-y-3">
+                    <span class="chip">لوحة نيونيّة</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">بطاقات زجاجية عربية</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">أطراف مستديرة كبيرة وخطوط دقيقة تمنحك تجربة عربية فاخرة وحديثة.</p>
+                </article>
+                <article class="surface-panel p-6 space-y-3">
+                    <span class="chip">توافق كامل</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">استجابة للأجهزة المحمولة</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">القوائم تنزلق بسلاسة على الهواتف مع دعم RTL الأصلي.</p>
+                </article>
+                <article class="surface-panel p-6 space-y-3">
+                    <span class="chip">هوية عربية</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">خط Cairo وخامات عربية</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">نبرة عربية مع محتوى تعريفي واضح وسهل القراءة في الوضع الداكن.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="glass-panel p-6 lg:p-10 space-y-8">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <span class="section-eyebrow">تدفق العمل</span>
+                    <h2 class="section-title mt-4">ثلاث خطوات لتوليد ملخص عربي متكامل</h2>
+                </div>
+                <p class="text-sm text-[var(--text-secondary)] max-w-xl">واجهة واضحة بلون داكن تساعدك على التركيز، مع تعليمات عربية مبسطة.</p>
+            </div>
+            <div class="grid gap-6 md:grid-cols-3">
+                <div class="surface-panel p-6 rounded-3xl space-y-3">
+                    <span class="text-sm text-[var(--accent)] font-semibold">١</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">ارفع ملفك</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">يدعم PDF، DOCX و TXT حتى ١٠ ميجابايت عبر منطقة رفع داكنة ومتجاوبة.</p>
+                </div>
+                <div class="surface-panel p-6 rounded-3xl space-y-3">
+                    <span class="text-sm text-[var(--accent)] font-semibold">٢</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">اختر اللغة والنبرة</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">خيارات عربية، إنجليزية أو مزدوجة، مع بطاقات اختيار حديثة.</p>
+                </div>
+                <div class="surface-panel p-6 rounded-3xl space-y-3">
+                    <span class="text-sm text-[var(--accent)] font-semibold">٣</span>
+                    <h3 class="text-lg font-semibold text-[var(--text-primary)]">استلم ملخصاً منظماً</h3>
+                    <p class="text-sm text-[var(--text-secondary)]">أقسام واضحة، نقاط سريعة، وصندوق بارز للجملة الرئيسية.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-2">
+            <div class="surface-panel p-6 lg:p-8 space-y-5 rounded-3xl">
+                <h2 class="section-title">الملفات المدعومة</h2>
+                <div class="flex flex-wrap gap-3">
+                    <span class="chip-accent chip">PDF</span>
+                    <span class="chip-accent chip">DOCX</span>
+                    <span class="chip-accent chip">TXT</span>
+                </div>
+                <p class="text-sm text-[var(--text-secondary)]">حجم الملف الأقصى ١٠ ميجابايت مع فحص تلقائي لسلامة المحتوى.</p>
+            </div>
+            <div class="glass-panel p-6 lg:p-8 space-y-4 rounded-3xl">
+                <h2 class="section-title">لماذا التصميم مهم؟</h2>
+                <ul class="space-y-3 text-sm text-[var(--text-secondary)]">
+                    <li class="flex items-start gap-3"><span class="badge-dot mt-1"></span> ألوان داكنة تريح العين وتناسب جلسات المذاكرة الطويلة.</li>
+                    <li class="flex items-start gap-3"><span class="badge-dot mt-1"></span> عناصر متباعدة تسهّل قراءة العربية على الشاشات الصغيرة.</li>
+                    <li class="flex items-start gap-3"><span class="badge-dot mt-1"></span> استخدام أخضر نيوني يبرز الأزرار ومسار الإجراءات.</li>
+                </ul>
+            </div>
+        </section>
+
+        {% if user.is_authenticated and recent_summaries %}
+        <section class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <span class="section-eyebrow">نشاطك الأخير</span>
+                    <h2 class="section-title mt-3">ملخصاتك الحديثة</h2>
+                    <p class="text-sm text-[var(--text-secondary)]">بطاقات داكنة تعرض آخر الملفات التي أنشأتها.</p>
+                </div>
+                <a href="{% url 'my_summaries' %}" class="btn-secondary text-sm">عرض جميع الملخصات</a>
+            </div>
+            <div class="grid-auto-fit">
+                {% for summary in recent_summaries %}
+                <article class="surface-panel p-5 flex flex-col gap-4 rounded-3xl border border-[var(--border-color)] hover:border-[var(--accent)] transition-colors duration-150">
+                    <div>
+                        <p class="text-xs text-[var(--text-secondary)] mb-1">اسم الملف</p>
+                        <h3 class="text-lg font-semibold text-[var(--text-primary)] truncate">{{ summary.uploaded_file.original_filename }}</h3>
+                    </div>
+                    <p class="text-sm text-[var(--text-secondary)] line-clamp-3">{{ summary.one_sentence_summary }}</p>
+                    <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                        <span>
+                            {% if summary.language == 'ar' %}عربي{% elif summary.language == 'en' %}English{% else %}عربي وإنجليزي{% endif %}
+                        </span>
+                        <a href="{% url 'summary_detail' summary.id %}" class="text-[var(--accent)] hover:underline">عرض الملخص</a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

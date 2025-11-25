@@ -1,0 +1,61 @@
+{% extends "summaries/base.html" %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12">
+    <div class="grid gap-10 lg:grid-cols-2">
+        <div class="glass-panel p-8 space-y-6 rounded-[2.75rem] border border-[var(--border-color)]">
+            <span class="section-eyebrow">انضم لمجتمع ملخص AI</span>
+            <h1 class="text-3xl font-semibold text-[var(--text-primary)] leading-snug">
+                واجهة عربية داكنة تمنحك ملخصات احترافية بزمن قياسي.
+            </h1>
+            <p class="text-sm text-[var(--text-secondary)]">
+                الحساب المجاني يفتح لك تجربة تصميم عربية حديثة بالكامل، مع عناصر نيون خضراء #00E564 وأزرار واضحة للبدء فوراً.
+            </p>
+            <ul class="space-y-3 text-sm text-[var(--text-secondary)]">
+                <li class="flex items-center gap-3"><span class="badge-dot"></span> بطاقات زجاجية تعرض كل ملخص بوضوح.</li>
+                <li class="flex items-center gap-3"><span class="badge-dot"></span> دعم عربي/إنجليزي مع اختيار نبرة الكتابة.</li>
+                <li class="flex items-center gap-3"><span class="badge-dot"></span> لوحة داكنة تحافظ على تركيزك أثناء الدراسة.</li>
+            </ul>
+        </div>
+
+        <div class="surface-panel p-8 rounded-[2.75rem] border border-[var(--border-color)]">
+            <h2 class="text-2xl font-semibold text-[var(--text-primary)] mb-6 text-center">إنشاء حساب جديد</h2>
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+
+                <div class="space-y-2">
+                    <label for="{{ form.username.id_for_label }}" class="input-label">اسم المستخدم</label>
+                    <input type="text" name="username" id="{{ form.username.id_for_label }}" required placeholder="مثال: طالب_مبدع" value="{{ form.username.value|default_if_none:'' }}">
+                    {% if form.username.errors %}
+                    <p class="text-sm text-red-400">{{ form.username.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-2">
+                    <label for="{{ form.password1.id_for_label }}" class="input-label">كلمة المرور</label>
+                    <input type="password" name="password1" id="{{ form.password1.id_for_label }}" required placeholder="••••••••">
+                    {% if form.password1.errors %}
+                    <p class="text-sm text-red-400">{{ form.password1.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-2">
+                    <label for="{{ form.password2.id_for_label }}" class="input-label">تأكيد كلمة المرور</label>
+                    <input type="password" name="password2" id="{{ form.password2.id_for_label }}" required placeholder="أعد كتابة كلمة المرور">
+                    {% if form.password2.errors %}
+                    <p class="text-sm text-red-400">{{ form.password2.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn-primary w-full text-base">إنشاء الحساب</button>
+            </form>
+
+            <div class="text-center mt-6 text-sm text-[var(--text-secondary)]">
+                لديك حساب بالفعل؟
+                <a href="{% url 'login' %}" class="text-[var(--accent)] font-semibold hover:underline">سجّل الدخول</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

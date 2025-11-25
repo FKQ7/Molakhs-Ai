@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col">
+    <header class="app-nav sticky top-0 z-40">
+        <div class="relative">
+            <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-transparent via-[rgba(0,229,100,0.4)] to-transparent opacity-60"></div>
+            <div class="container mx-auto px-4 py-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex items-center gap-4">
+                    <img src="{% static 'Images/Logo.png' %}" alt="Molakhs AI Logo" class="w-12 h-12 object-contain">
+                    <div>
+                        <a href="{% url 'home' %}" class="text-2xl font-semibold text-[var(--text-primary)]">ملخص AI</a>
+                        <p class="text-sm text-[var(--text-secondary)] mt-0.5">واجهة عربية داكنة تلخّص ملفاتك خلال دقائق</p>
+                    </div>
+                </div>
+
+                <div class="nav-desktop flex items-center gap-6 text-sm font-medium">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'home' %}" class="nav-link">الرئيسية</a>
+                    <a href="{% url 'my_summaries' %}" class="nav-link">لوحة الملخصات</a>
+                    <a href="{% url 'upload_file' %}" class="nav-link">رفع ملف</a>
+                    {% endif %}
+                </div>
+
+                <div class="nav-desktop flex items-center gap-3 text-sm">
+                    {% if user.is_authenticated %}
+                    <div class="flex items-center gap-2 text-[var(--text-secondary)]">
+                        <span class="badge-dot"></span>
+                        <span>مرحباً {{ user.username }}</span>
+                    </div>
+                    <a href="{% url 'logout' %}" class="btn-secondary !px-5 !py-2">تسجيل الخروج</a>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="btn-secondary !px-5 !py-2">تسجيل الدخول</a>
+                    <a href="{% url 'register' %}" class="btn-primary !px-5 !py-2">إنشاء حساب</a>
+                    {% endif %}
+                </div>
+
+                <details class="nav-mobile w-full">
+                    <summary class="flex items-center justify-between rounded-2xl border border-[var(--border-color)] px-4 py-3 text-sm text-[var(--text-secondary)] bg-[rgba(255,255,255,0.02)]">
+                        <span>قائمة ملخص AI</span>
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M6 9l6 6 6-6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </summary>
+                    <div class="flex flex-col gap-3 mt-3 p-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-soft)] shadow-lg">
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'home' %}" class="nav-link">الرئيسية</a>
+                        <a href="{% url 'my_summaries' %}" class="nav-link">لوحة الملخصات</a>
+                        <a href="{% url 'upload_file' %}" class="nav-link">رفع ملف</a>
+                        <div class="divider my-2"></div>
+                        <a href="{% url 'logout' %}" class="btn-secondary !px-4 !py-2 text-center text-sm">تسجيل الخروج</a>
+                        {% else %}
+                        <a href="{% url 'login' %}" class="btn-secondary !px-4 !py-2 text-center text-sm">تسجيل الدخول</a>
+                        <a href="{% url 'register' %}" class="btn-primary !px-4 !py-2 text-center text-sm">إنشاء حساب</a>
+                        {% endif %}
+                    </div>
+                </details>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 pb-16 relative">
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="hero-gradient top-16 end-10"></div>
+        </div>
+
+        {% if messages %}
+        <div class="container mx-auto px-4 pt-6">
+            <div class="space-y-3">
+                {% for message in messages %}
+                <div class="glass-card px-5 py-4 border-r-4 {% if message.tags == 'error' %}!border-r-red-500{% elif message.tags == 'success' %}!border-r-[var(--accent)]{% else %}!border-r-blue-500{% endif %}">
+                    <p class="text-sm font-medium">{{ message }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% block page_content %}{% endblock %}
+    </main>
+
+    <footer class="mt-auto border-t border-[var(--border-color)] bg-[rgba(18,18,18,0.85)] backdrop-blur-xl">
+        <div class="container mx-auto px-4 py-12 grid gap-10 lg:grid-cols-3">
+            <div class="space-y-3">
+                <p class="text-lg font-semibold text-[var(--text-primary)]">ملخص AI</p>
+                <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    تجربة عربية عصرية بنمط داكن أنيق، تسهّل عليك تحويل مذكراتك وملفاتك إلى نقاط مركّزة في دقائق.
+                </p>
+                <div class="flex gap-3 flex-wrap">
+                    <span class="chip-accent chip">ذكاء اصطناعي</span>
+                    <span class="chip">تصميم عربي حديث</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-xs uppercase tracking-[0.4em] text-[var(--text-secondary)] mb-4">روابط سريعة</p>
+                <div class="flex flex-col gap-2 text-sm text-[var(--text-primary)]">
+                    <a href="{% url 'home' %}" class="hover:text-[var(--accent)] transition">الواجهة الرئيسية</a>
+                    <a href="{% url 'my_summaries' %}" class="hover:text-[var(--accent)] transition">ملخصاتي</a>
+                    <a href="{% url 'upload_file' %}" class="hover:text-[var(--accent)] transition">رفع ملف جديد</a>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <p class="text-xs uppercase tracking-[0.4em] text-[var(--text-secondary)]">تواصل</p>
+                <p class="text-sm text-[var(--text-secondary)]">
+                    نصمم أدوات عربية تساعدك على التعلم بذكاء أكثر. تابع التحديثات وشاركنا اقتراحاتك.
+                </p>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="chip">قناة تيليجرام</span>
+                    <span class="chip">مركز المساعدة</span>
+                </div>
+            </div>
+        </div>
+        <div class="border-t border-[var(--border-color)] text-center text-xs text-[var(--text-secondary)] py-5">
+            &copy; 2025 ملخص AI – تجربة داكنة بالكامل، جميع الحقوق محفوظة.
+        </div>
+    </footer>
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "summaries/base.html" %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12 max-w-6xl space-y-10">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <a href="{% url 'home' %}" class="btn-secondary text-sm !px-4 !py-2">← العودة</a>
+        <div class="text-xs text-[var(--text-secondary)]">تم الإنشاء في {{ summary.created_at|date:"Y/m/d H:i" }}</div>
+    </div>
+
+    <div class="glass-panel p-6 lg:p-10 space-y-6 rounded-[2.75rem] border border-[var(--border-color)]">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <span class="section-eyebrow mb-3">ملف ملخّص</span>
+                <h1 class="text-3xl font-semibold text-[var(--text-primary)]">{{ summary.uploaded_file.original_filename }}</h1>
+            </div>
+            <div class="flex flex-wrap gap-3 text-sm text-[var(--text-secondary)]">
+                <span class="chip">لغة الملخص: {% if summary.language == 'ar' %}عربي{% elif summary.language == 'en' %}English{% else %}عربي وإنجليزي{% endif %}</span>
+                <span class="chip">حجم الملف: {{ summary.uploaded_file.file_size|filesizeformat }}</span>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <div class="rounded-[2.2rem] p-6 text-[#031b0f] bg-[var(--accent)] shadow-[0_25px_60px_rgba(0,229,100,0.35)]">
+            <p class="text-sm font-medium mb-2">الملخص في جملة واحدة</p>
+            <p class="text-xl font-semibold leading-relaxed">{{ summary.one_sentence_summary }}</p>
+        </div>
+    </div>
+
+    <section class="space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <h2 class="section-title">الأقسام التفصيلية</h2>
+            <span class="text-sm text-[var(--text-secondary)]">{{ sections|length }} قسم منظم</span>
+        </div>
+        <div class="space-y-4">
+            {% for section in sections %}
+            <details class="summary-section-card" {% if forloop.counter <= 2 %}open{% endif %}>
+                <summary>
+                    <div class="summary-section-title">
+                        <span class="summary-section-index">{{ forloop.counter|stringformat:"02" }}</span>
+                        <span class="summary-section-text">{{ section.title }}</span>
+                    </div>
+                    <div class="summary-section-meta">
+                        {% if summary.language == 'both' %}
+                        <span class="summary-section-lang">
+                            {% if section.language == 'ar' %}AR{% else %}EN{% endif %}
+                        </span>
+                        {% endif %}
+                        <svg class="summary-section-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="summary-section-body prose prose-invert max-w-none">
+                    {{ section.content|linebreaksbr }}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="glass-panel p-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between rounded-[2.5rem] border border-[var(--border-color)]">
+        <p class="text-sm text-[var(--text-secondary)]">تابع إنشاء المزيد من الملخصات أو جرّب وضع الدردشة الذكي.</p>
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'my_summaries' %}" class="btn-secondary text-sm">عرض جميع الملخصات</a>
+            {% if has_chat %}
+            <a href="{% url 'summary_chat' summary.id %}" class="btn-primary text-sm">الدردشة حول هذا الملخص</a>
+            {% endif %}
+            <a href="{% url 'upload_file' %}" class="btn-secondary text-sm">رفع ملف جديد</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<style>
+    .summary-section-card {
+        border: 1px solid var(--border-color);
+        border-radius: 1.75rem;
+        background: rgba(255,255,255,0.02);
+        padding: 0.35rem 0.8rem;
+    }
+    .summary-section-card summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.65rem 0.35rem;
+        font-weight: 600;
+    }
+    .summary-section-card summary::-webkit-details-marker { display: none; }
+    .summary-section-card[open] {
+        border-color: var(--accent);
+        background: rgba(0,229,100,0.05);
+    }
+    .summary-section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--text-primary);
+    }
+    .summary-section-index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 0.9rem;
+        background: rgba(0,229,100,0.12);
+        color: var(--accent);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .summary-section-text {
+        font-size: 1rem;
+    }
+    .summary-section-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary);
+    }
+    .summary-section-lang {
+        padding: 0.2rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+    }
+    .summary-section-chevron {
+        transition: transform 0.2s ease;
+    }
+    .summary-section-card[open] .summary-section-chevron {
+        transform: rotate(180deg);
+    }
+    .summary-section-body {
+        border-top: 1px dashed rgba(255,255,255,0.08);
+        margin-top: 0.75rem;
+        padding: 0.75rem 0.35rem 0.5rem;
+        color: var(--text-secondary);
+    }
+</style>

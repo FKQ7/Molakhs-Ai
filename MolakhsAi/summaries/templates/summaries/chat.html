@@ -1,0 +1,397 @@
+{% extends "summaries/base.html" %}
+{% load static %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12 max-w-6xl space-y-8">
+    <div class="glass-panel p-6 lg:p-8 flex flex-col gap-4 rounded-[2.5rem] border border-[var(--border-color)]">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <span class="section-eyebrow">دردشة الملخص الذكية</span>
+                <h1 class="text-3xl font-semibold text-[var(--text-primary)] mt-3">{{ summary.uploaded_file.original_filename }}</h1>
+                <p class="text-sm text-[var(--text-secondary)]">اطرح الأسئلة، اطلب أقساماً جديدة، أو اطلب صيغ LaTeX و HTML مباشرة.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="{% url 'summary_detail' summary.id %}" class="btn-secondary text-sm">عرض الملخص</a>
+                <a href="{% url 'my_summaries' %}" class="btn-secondary text-sm">لوحة الملخصات</a>
+            </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 text-xs text-[var(--text-secondary)]">
+            <div class="border border-[var(--border-color)] rounded-2xl p-4">
+                <p class="font-semibold mb-1">لغة الملخص</p>
+                <p>{% if summary.language == 'ar' %}عربي{% elif summary.language == 'en' %}English{% else %}عربي + English{% endif %}</p>
+            </div>
+            <div class="border border-[var(--border-color)] rounded-2xl p-4">
+                <p class="font-semibold mb-1">أُنشئ في</p>
+                <p>{{ summary.created_at|date:"Y/m/d H:i" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-shell surface-panel p-4 md:p-6 rounded-[2.5rem] border border-[var(--border-color)] space-y-6">
+        <div id="chat-thread" class="chat-thread space-y-4">
+            {% for message in chat_messages %}
+            <div class="chat-message {% if message.is_user %}chat-user{% else %}chat-assistant{% endif %}" data-message-id="{{ message.id }}">
+                <div class="chat-avatar">
+                    {% if message.is_user %}
+                    <span>أنت</span>
+                    {% else %}
+                    <span>AI</span>
+                    {% endif %}
+                </div>
+                <div class="chat-bubble">
+                    <div class="chat-content prose prose-invert max-w-none">
+                        {% if message.render_mode == 'rich' %}
+                            {{ message.content|safe }}
+                        {% elif message.render_mode == 'markdown' %}
+                            <p>{{ message.content|linebreaksbr }}</p>
+                        {% else %}
+                            <p>{{ message.content|linebreaksbr }}</p>
+                        {% endif %}
+                    </div>
+                    {% if message.sections %}
+                    <div class="chat-sections space-y-3 mt-4">
+                        {% for section in message.sections %}
+                        <details class="chat-section-card" data-language="{{ section.language|default:'auto' }}" {% if not section.collapsed %}open{% endif %}>
+                            <summary>
+                                <div class="section-title-wrap">
+                                    <span class="section-index">{{ forloop.counter|stringformat:"02" }}</span>
+                                    <span class="section-title-text">{{ section.title }}</span>
+                                </div>
+                                <div class="section-meta">
+                                    {% if section.language %}
+                                    <span class="section-language">{{ section.language|upper }}</span>
+                                    {% endif %}
+                                    <svg class="section-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M6 9l6 6 6-6"/>
+                                    </svg>
+                                </div>
+                            </summary>
+                            <div class="chat-section-body prose prose-invert max-w-none">
+                                {{ section.body|safe }}
+                            </div>
+                        </details>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <form id="chat-form" class="chat-form space-y-3" autocomplete="off">
+            {% csrf_token %}
+            <label for="chat-input" class="text-sm text-[var(--text-secondary)]">اكتب رسالة، استخدم Markdown، HTML أو LaTeX بحرية.</label>
+            <textarea id="chat-input" name="message" rows="3" placeholder="مثال: أنشئ أقساماً جديدة بنبرة تلخيصية مع معادلات $$E=mc^2$$" class="w-full rounded-2xl border border-[var(--border-color)] bg-[var(--bg-soft)] p-4 text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none focus:ring-0"></textarea>
+            <div class="flex flex-wrap gap-3 items-center">
+                <button type="submit" class="btn-primary text-sm flex-1 md:flex-none md:min-w-[160px]">إرسال</button>
+                <button type="button" id="chat-clear" class="btn-secondary text-sm flex-1 md:flex-none md:min-w-[140px]">مسح الحقل</button>
+                <span id="chat-status" class="text-xs text-[var(--text-secondary)]">مدعوم بالذكاء الاصطناعي؛ استجابة قد تستغرق بضع ثوانٍ.</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .chat-thread {
+        max-height: 65vh;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+        padding-inline-end: 0.5rem;
+    }
+    .chat-message {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+    .chat-message.chat-user {
+        flex-direction: row-reverse;
+        text-align: right;
+    }
+    .chat-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 1.2rem;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--border-color);
+        display: grid;
+        place-items: center;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    .chat-user .chat-avatar {
+        background: rgba(0,229,100,0.12);
+        color: var(--accent);
+    }
+    .chat-bubble {
+        flex: 1;
+        padding: 1.25rem;
+        border-radius: 1.75rem;
+        border: 1px solid var(--border-color);
+        background: rgba(255,255,255,0.02);
+    }
+    .chat-assistant .chat-bubble {
+        background: rgba(0,229,100,0.04);
+    }
+    .chat-section-card {
+        border: 1px solid var(--border-color);
+        border-radius: 1.5rem;
+        background: rgba(255,255,255,0.02);
+        padding: 0.5rem 0.75rem;
+    }
+    .chat-section-card summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    .chat-section-card summary::-webkit-details-marker { display: none; }
+    .chat-section-card[open] {
+        border-color: var(--accent);
+        background: rgba(0,229,100,0.05);
+    }
+    .section-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .section-index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.9rem;
+        background: rgba(0,229,100,0.12);
+        color: var(--accent);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .section-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary);
+    }
+    .section-language {
+        padding: 0.2rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+    }
+    .section-chevron {
+        transition: transform 0.2s ease;
+    }
+    .chat-section-card[open] .section-chevron {
+        transform: rotate(180deg);
+    }
+    .chat-section-body {
+        border-top: 1px dashed rgba(255,255,255,0.08);
+        margin-top: 0.75rem;
+        padding: 0.75rem 0.25rem 0.5rem;
+    }
+    .chat-form textarea {
+        resize: vertical;
+    }
+</style>
+
+<script>
+    (function() {
+        const form = document.getElementById('chat-form');
+        const textarea = document.getElementById('chat-input');
+        const clearBtn = document.getElementById('chat-clear');
+        const thread = document.getElementById('chat-thread');
+        const statusEl = document.getElementById('chat-status');
+        const endpoint = "{% url 'summary_chat_reply' summary.id %}";
+        const csrfToken = form.querySelector('input[name=\"csrfmiddlewaretoken\"]').value;
+
+        function scrollToBottom() {
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        function renderSections(sections) {
+            if (!sections || !sections.length) return null;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'chat-sections space-y-3 mt-4';
+            sections.forEach((section, idx) => {
+                const details = document.createElement('details');
+                details.className = 'chat-section-card';
+                if (section.language) {
+                    details.dataset.language = section.language;
+                }
+                if (!section.collapsed) {
+                    details.open = true;
+                }
+                const summary = document.createElement('summary');
+                const sectionIndex = String(idx + 1).padStart(2, '0');
+                const languageTag = section.language ? `<span class="section-language">${section.language.toUpperCase()}</span>` : '';
+                summary.innerHTML = `
+                    <div class="section-title-wrap">
+                        <span class="section-index">${sectionIndex}</span>
+                        <span class="section-title-text">${section.title || 'Section'}</span>
+                    </div>
+                    <div class="section-meta">
+                        ${languageTag}
+                        <svg class="section-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </div>
+                `;
+                details.appendChild(summary);
+                const body = document.createElement('div');
+                body.className = 'chat-section-body prose prose-invert max-w-none';
+                body.innerHTML = section.body || '';
+                details.appendChild(body);
+                wrapper.appendChild(details);
+            });
+            return wrapper;
+        }
+
+        function renderMessage(message) {
+            // Helper: Attempt to parse JSON content if it looks like raw JSON or contains JSON code blocks
+            let displayContent = message.content;
+            let displaySections = message.sections;
+            
+            if (typeof displayContent === 'string') {
+                const trimmed = displayContent.trim();
+                // Check if content looks like JSON or contains markdown JSON blocks
+                if (trimmed.startsWith('{') || trimmed.includes('```')) {
+                    try {
+                        let lastValidJson = null;
+
+                        // STRATEGY 1: Look for regex matches of JSON blocks
+                        const jsonBlockRegex = /```(?:json)?\s*(\{[\s\S]*?\})\s*```/g;
+                        let match;
+                        while ((match = jsonBlockRegex.exec(trimmed)) !== null) {
+                            try {
+                                const parsed = JSON.parse(match[1]);
+                                if (parsed.reply || parsed.sections) {
+                                    lastValidJson = parsed;
+                                }
+                            } catch (e) { /* ignore */ }
+                        }
+
+                        // STRATEGY 2: If no blocks found, try to find the outer JSON object manually
+                        if (!lastValidJson) {
+                            const start = trimmed.indexOf('{');
+                            const end = trimmed.lastIndexOf('}');
+                            if (start !== -1 && end !== -1) {
+                                const jsonString = trimmed.substring(start, end + 1);
+                                try {
+                                    const parsed = JSON.parse(jsonString);
+                                    if (parsed.reply || parsed.sections) {
+                                        lastValidJson = parsed;
+                                    }
+                                } catch(e) {}
+                            }
+                        }
+                        
+                        if (lastValidJson) {
+                            if (lastValidJson.reply) {
+                                displayContent = lastValidJson.reply;
+                            }
+                            if (lastValidJson.sections && Array.isArray(lastValidJson.sections)) {
+                                displaySections = lastValidJson.sections;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Frontend JSON parse fallback failed:', e);
+                    }
+                }
+            }
+
+            const container = document.createElement('div');
+            container.className = `chat-message ${message.is_user ? 'chat-user' : 'chat-assistant'}`;
+            const avatar = document.createElement('div');
+            avatar.className = 'chat-avatar';
+            avatar.textContent = message.is_user ? 'أنت' : 'AI';
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble';
+            const content = document.createElement('div');
+            content.className = 'chat-content prose prose-invert max-w-none';
+            if (message.render_mode === 'rich') {
+                content.innerHTML = displayContent;
+            } else {
+                content.textContent = displayContent;
+            }
+            bubble.appendChild(content);
+            const sections = renderSections(displaySections);
+            if (sections) {
+                bubble.appendChild(sections);
+            }
+            container.appendChild(avatar);
+            container.appendChild(bubble);
+            thread.appendChild(container);
+            scrollToBottom();
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise([container]);
+            }
+        }
+
+        async function sendMessage(message) {
+            statusEl.textContent = 'جارٍ توليد الاستجابة...';
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({ message })
+            });
+            statusEl.textContent = 'مدعوم بالذكاء الاصطناعي؛ استجابة قد تستغرق بضع ثوانٍ.';
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.error || 'تعذر إرسال الرسالة');
+            }
+            return response.json();
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const message = textarea.value.trim();
+            if (!message) {
+                statusEl.textContent = 'يرجى كتابة رسالة قبل الإرسال.';
+                return;
+            }
+            const userMessage = {
+                is_user: true,
+                content: message,
+                sections: [],
+                render_mode: 'plain'
+            };
+            renderMessage(userMessage);
+            textarea.value = '';
+            try {
+                const data = await sendMessage(message);
+                renderMessage(data.message);
+            } catch (err) {
+                statusEl.textContent = err.message;
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            textarea.value = '';
+            textarea.focus();
+        });
+
+        scrollToBottom();
+    })();
+</script>
+
+<script>
+    window.MathJax = {
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$','$$']]
+        },
+        svg: { fontCache: 'global' }
+    };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endblock %}
+

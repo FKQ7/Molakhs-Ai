@@ -1,0 +1,103 @@
+{% extends "summaries/base.html" %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12">
+    <div class="max-w-5xl mx-auto grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+        <div class="surface-panel p-8 space-y-6 rounded-[2.5rem] border border-[var(--border-color)]">
+            <div class="space-y-2 text-center">
+                <span class="section-eyebrow mx-auto">رفع في الوضع الداكن</span>
+                <h1 class="text-3xl font-semibold text-[var(--text-primary)]">اختَر ملفك وابدأ رحلة التلخيص</h1>
+                <p class="text-sm text-[var(--text-secondary)]">الواجهة تتبع أسلوب عربي حديث، وتدعم الملفات حتى ١٠ ميجابايت.</p>
+            </div>
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- File Input -->
+                <div class="space-y-3">
+                    <label for="{{ form.file.id_for_label }}" class="input-label">ملف PDF / DOCX / TXT</label>
+                    <div class="rounded-[2rem] border-2 border-dashed border-[var(--border-color)] p-8 text-center hover:border-[var(--accent)] transition">
+                        <input type="file" name="{{ form.file.name }}" id="{{ form.file.id_for_label }}" class="block w-full text-sm text-[var(--text-secondary)] cursor-pointer">
+                        <p class="text-xs text-[var(--text-secondary)] mt-3">يمكنك سحب الملف وإفلاته أو الضغط لاختياره.</p>
+                    </div>
+                    {% if form.file.errors %}
+                    <p class="text-sm text-red-400">{{ form.file.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Category Selection -->
+                <div class="space-y-3">
+                    <label class="input-label">نوع الملف</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for radio in form.category %}
+                        <label class="cursor-pointer relative">
+                            {{ radio.tag }}
+                            <div class="surface-panel border border-[var(--border-color)] p-4 rounded-2xl transition-all hover:border-[var(--accent)] peer-checked:border-[var(--accent)] peer-checked:bg-[rgba(0,229,100,0.05)] text-center">
+                                <span class="text-sm font-medium text-[var(--text-primary)]">{{ radio.choice_label }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% if form.category.errors %}
+                    <p class="text-sm text-red-400">{{ form.category.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="flex flex-col gap-3 sm:flex-row">
+                    <button type="submit" class="btn-primary flex-1 text-base">رفع الملف</button>
+                    <a href="{% url 'home' %}" class="btn-secondary flex-1 text-base text-center">إلغاء</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="space-y-6">
+            <!-- Gemini Limitations Warning -->
+            <div class="glass-panel p-6 space-y-4 rounded-[2.5rem] border border-yellow-500/30 bg-yellow-500/5">
+                <div class="flex items-center gap-3 text-yellow-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <h2 class="text-lg font-semibold">تنبيه بشأن الملفات الكبيرة</h2>
+                </div>
+                <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    بسبب قيود الذكاء الاصطناعي (Gemini)، قد لا تتم معالجة الكتب الكاملة أو الملفات الضخمة جداً بشكل كامل في مرة واحدة.
+                </p>
+                <ul class="space-y-2 text-sm text-[var(--text-secondary)] list-disc list-inside marker:text-yellow-500">
+                    <li>الحد الأقصى الموصى به هو حوالي 50-100 صفحة للملف الواحد.</li>
+                    <li>إذا كان لديك كتاب كبير، يفضل تقسيمه إلى فصول ورفع كل فصل على حدة.</li>
+                    <li>سيحاول النظام تلخيص أكبر قدر ممكن، لكن قد يتم تجاهل الأجزاء الأخيرة من الملفات الكبيرة جداً.</li>
+                </ul>
+            </div>
+
+            <!-- Existing Tips -->
+            <div class="glass-panel p-6 space-y-6 rounded-[2.5rem] border border-[var(--border-color)]">
+                <h2 class="text-xl font-semibold text-[var(--text-primary)]">نصائح عربية للرفع</h2>
+                <ul class="space-y-3 text-sm text-[var(--text-secondary)]">
+                    <li class="flex items-start gap-3">
+                        <span class="badge-dot mt-1"></span>
+                        استخدم ملفات واضحة بعناوين فرعية لنتائج تلخيص أدق.
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="badge-dot mt-1"></span>
+                        احرص أن يكون الحجم أقل من ١٠ ميجابايت ومن الصيغ المدعومة.
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="badge-dot mt-1"></span>
+                        بعد الرفع ستنتقل لواجهة اختيار اللغة بتصميم بطاقات داكنة.
+                    </li>
+                </ul>
+                <div class="border rounded-2xl border-[var(--border-color)] p-4 text-xs text-[var(--text-secondary)]">
+                    يدعم النظام حالياً العربية والإنجليزية والمخرجات الثنائية، مع الحفاظ على أمان الملفات في بيئة مغلقة.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Hide default radio but keep label accessible */
+    input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}

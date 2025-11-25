@@ -1,0 +1,42 @@
+{% extends "summaries/base.html" %}
+
+{% block page_content %}
+<div class="container mx-auto px-4 py-12 max-w-md">
+    <div class="glass-panel p-8 rounded-[2.5rem] border border-[var(--border-color)] space-y-6">
+        <div class="text-center space-y-2">
+            <span class="section-eyebrow mx-auto">أهلاً بعودتك</span>
+            <h1 class="text-3xl font-semibold text-[var(--text-primary)]">تسجيل الدخول</h1>
+            <p class="text-sm text-[var(--text-secondary)]">تابع رحلتك في تلخيص الملفات عبر الواجهة الداكنة.</p>
+        </div>
+
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="border border-red-500/40 bg-red-500/10 text-red-200 p-4 rounded-2xl text-sm">
+                {{ form.non_field_errors.0 }}
+            </div>
+            {% endif %}
+
+            <div class="space-y-2">
+                <label for="{{ form.username.id_for_label }}" class="input-label">اسم المستخدم</label>
+                <input type="text" name="username" id="{{ form.username.id_for_label }}" required autofocus>
+            </div>
+
+            <div class="space-y-2">
+                <label for="{{ form.password.id_for_label }}" class="input-label">كلمة المرور</label>
+                <input type="password" name="password" id="{{ form.password.id_for_label }}" required>
+            </div>
+
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <button type="submit" class="btn-primary w-full text-base">تسجيل الدخول</button>
+        </form>
+
+        <div class="text-center text-sm text-[var(--text-secondary)]">
+            ليس لديك حساب؟
+            <a href="{% url 'register' %}" class="text-[var(--accent)] font-semibold hover:underline">إنشاء حساب جديد</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
