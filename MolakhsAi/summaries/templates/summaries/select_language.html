@@ -35,6 +35,17 @@
                 <p><span class="text-[var(--text-primary)]">النوع:</span> {{ uploaded_file.file_type|upper }}</p>
                 <p><span class="text-[var(--text-primary)]">الحجم:</span> {{ uploaded_file.file_size|filesizeformat }}</p>
                 <p><span class="text-[var(--text-primary)]">تاريخ الرفع:</span> {{ uploaded_file.uploaded_at|date:"Y/m/d H:i" }}</p>
+                <p class="flex items-center gap-2">
+                    <span class="text-[var(--text-primary)]">حالة المعالجة:</span>
+                    <span class="chip text-xs {% if uploaded_file.processing_status == 'failed' %}!text-red-300 !border-red-500/50{% endif %}">
+                        {{ uploaded_file.get_processing_status_display }}
+                    </span>
+                </p>
+                {% if uploaded_file.processing_error %}
+                <p class="text-xs text-red-400 rounded-xl bg-red-500/5 border border-red-500/10 px-3 py-2">
+                    {{ uploaded_file.processing_error }}
+                </p>
+                {% endif %}
             </div>
         </div>
 

@@ -19,6 +19,8 @@
 - Automatic fallback to mock summarizer if API unavailable
 - Graceful handling of API errors
 - JSON parsing with multiple fallback strategies
+- Sanitized AI replies before rendering to avoid malicious HTML
+- Request timeouts + limited retries to protect against hangs
 - No user-facing errors - seamless experience
 
 ### 3. Configuration

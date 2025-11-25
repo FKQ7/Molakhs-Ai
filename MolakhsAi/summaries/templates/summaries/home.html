@@ -123,6 +123,40 @@
             </div>
         </section>
 
+        {% if user.is_authenticated and pending_uploads %}
+        <section class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <span class="section-eyebrow">متابعة المعالجة</span>
+                    <h2 class="section-title mt-3">حالة الملفات المرفوعة</h2>
+                    <p class="text-sm text-[var(--text-secondary)]">راقب التقدّم أو أعد المحاولة عند فشل المعالجة.</p>
+                </div>
+            </div>
+            <div class="space-y-4">
+                {% for uploaded in pending_uploads %}
+                <article class="surface-panel p-5 rounded-3xl border border-[var(--border-color)] flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="text-lg font-semibold text-[var(--text-primary)] truncate">{{ uploaded.original_filename }}</h3>
+                        <span class="chip text-xs {% if uploaded.processing_status == 'failed' %}!text-red-300 !border-red-500/40{% elif uploaded.processing_status == 'complete' %}!text-green-300{% endif %}">
+                            {{ uploaded.get_processing_status_display }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-[var(--text-secondary)]">تم الرفع في {{ uploaded.uploaded_at|date:"Y/m/d H:i" }}</p>
+                    {% if uploaded.processing_error %}
+                    <p class="text-sm text-red-400">{{ uploaded.processing_error }}</p>
+                    {% endif %}
+                    <div class="flex flex-wrap gap-3 text-sm">
+                        <a href="{% url 'select_language' uploaded.id %}" class="btn-secondary !px-4 !py-2">إدارة المعالجة</a>
+                        {% if uploaded.processing_status == 'failed' %}
+                        <a href="{% url 'upload_file' %}" class="btn-secondary !px-4 !py-2">إعادة الرفع</a>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         {% if user.is_authenticated and recent_summaries %}
         <section class="space-y-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

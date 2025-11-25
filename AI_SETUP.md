@@ -42,9 +42,23 @@
    GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', 'your-api-key-here')
    ```
 
-## Installation
+## Installation & Environment
 
-After setting the API key, install the required package:
+After setting the API key, create a `.env` file (same folder as `manage.py`) and add:
+
+```
+DJANGO_SECRET_KEY=change-me
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1,http://localhost
+SUMMARY_RATE_LIMIT=5
+CHAT_RATE_LIMIT=30
+THROTTLE_WINDOW_SECONDS=3600
+AI_REQUEST_TIMEOUT=60
+GEMINI_API_KEY=your-api-key-here
+```
+
+Install the required packages:
 
 ```bash
 pip install google-generativeai
@@ -81,6 +95,8 @@ If the API key is not set or there's an error:
 - The system automatically falls back to a mock summarizer
 - Users will still get summaries (though less sophisticated)
 - No errors will be shown to users
+- Responses are sanitized before rendering to prevent malicious HTML
+- Timeouts and retry limits protect against runaway API calls
 
 ## API Limits
 

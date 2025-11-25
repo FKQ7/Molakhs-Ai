@@ -7,11 +7,21 @@
    pip install -r requirements.txt
    ```
 
-2. **Set Up AI API Key (Optional but Recommended)**
-   - See `AI_SETUP.md` for detailed instructions
-   - Get your free API key from: https://makersuite.google.com/app/apikey
-   - Set it as environment variable: `GEMINI_API_KEY`
-   - Without API key, the system will use a mock summarizer
+2. **Configure Environment Variables**
+   - Create a `.env` file beside `manage.py`
+   - Minimum variables:
+     ```
+     DJANGO_SECRET_KEY=change-me
+     DJANGO_DEBUG=True
+     DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+     DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1,http://localhost
+     GEMINI_API_KEY=your-api-key (optional for mock mode)
+     SUMMARY_RATE_LIMIT=5
+     CHAT_RATE_LIMIT=30
+     THROTTLE_WINDOW_SECONDS=3600
+     AI_REQUEST_TIMEOUT=60
+     ```
+   - See `AI_SETUP.md` for more guidance
 
 2. **Run Database Migrations**
    ```bash
@@ -45,6 +55,7 @@
 - ✅ My Summaries page with pagination
 - ✅ Arabic-first RTL interface
 - ✅ Responsive mobile-first design
+- ✅ Rate limiting, sanitized AI output, and processing status badges
 
 ## Testing Checklist
 

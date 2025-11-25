@@ -1,10 +1,17 @@
 # Utility functions for file processing and AI summarization
+from __future__ import annotations
+
+import json
+import logging
 import os
-from pathlib import Path
+import re
+import time
+
 from django.conf import settings
 from django.utils.html import strip_tags, escape
-import json
-import re
+
+
+logger = logging.getLogger(__name__)
 
 
 def generate_ai_summary_from_file(uploaded_file, language='ar'):
@@ -24,19 +31,15 @@ def generate_ai_summary_from_file(uploaded_file, language='ar'):
     # Check if API key is configured
     api_key = getattr(settings, 'GEMINI_API_KEY', '')
     
-    # Debug: Check API key (first 10 chars only for security)
-    if api_key:
-        print(f"DEBUG: API Key found (length: {len(api_key)}, starts with: {api_key[:10]}...)")
-    else:
-        print("DEBUG: No API key found in settings!")
+    if not api_key:
+        logger.warning("No GEMINI_API_KEY configured; falling back to mock summaries.")
         return generate_mock_summary("", language)
     
     try:
         import google.generativeai as genai  # type: ignore
-        
+
         # Configure Gemini
         genai.configure(api_key=api_key)
-        print("DEBUG: Gemini configured successfully")
         
         # Get file path and determine MIME type
         file_path = uploaded_file.file.path
@@ -167,33 +170,35 @@ Required Format (JSON only):
         # Try using the SDK first with the specified model
         try:
             model = genai.GenerativeModel('gemini-2.5-flash-preview-09-2025')
-            print(f"DEBUG: Model created, file type: {file_type}, size: {len(file_data)} bytes")
-            
-            # Prepare file part - use dictionary format (most compatible)
+            logger.debug("Preparing Gemini request for %s (%s bytes)", file_type, len(file_data))
+
             file_part = {
                 "mime_type": mime_type,
                 "data": file_data
             }
-            print("DEBUG: File part prepared")
-            
-            # Generate summary with file
-            print("DEBUG: Calling generate_content...")
-            response = model.generate_content(
-                [prompt_text, file_part],
-                generation_config={
-                    'temperature': 0.3,
-                    'top_p': 0.95,
-                    'top_k': 40,
-                    'max_output_tokens': 4096,  # Increased for longer summaries
-                }
-            )
-            print("DEBUG: Response received")
-            
-            # Parse response
-            response_text = response.text.strip()
+            max_retries = getattr(settings, "AI_REQUEST_MAX_RETRIES", 2)
+            response_text = ""
+            for attempt in range(1, max_retries + 1):
+                try:
+                    response = model.generate_content(
+                        [prompt_text, file_part],
+                        generation_config={
+                            'temperature': 0.3,
+                            'top_p': 0.95,
+                            'top_k': 40,
+                            'max_output_tokens': 4096,  # Increased for longer summaries
+                        }
+                    )
+                    response_text = response.text.strip()
+                    break
+                except Exception as sdk_error:
+                    logger.warning("Gemini SDK attempt %s/%s failed: %s", attempt, max_retries, sdk_error)
+                    if attempt == max_retries:
+                        raise
+                    time.sleep(min(2 ** attempt, 5))
         except Exception as sdk_error:
             # If SDK fails, try REST API directly
-            print(f"DEBUG: SDK failed, trying REST API: {str(sdk_error)}")
+            logger.warning("Gemini SDK failed, using REST API fallback: %s", sdk_error)
             import requests
             import base64
             
@@ -225,15 +230,14 @@ Required Format (JSON only):
             }
             
             # Make REST API call
-            print("DEBUG: Making REST API call...")
-            rest_response = requests.post(api_url, json=payload)
+            rest_response = requests.post(api_url, json=payload, timeout=getattr(settings, "AI_REQUEST_TIMEOUT", 60))
             rest_response.raise_for_status()
             
             # Parse REST API response
             result = rest_response.json()
             if 'candidates' in result and len(result['candidates']) > 0:
                 response_text = result['candidates'][0]['content']['parts'][0]['text'].strip()
-                print("DEBUG: REST API response received")
+                logger.debug("Gemini REST API response received successfully")
             else:
                 raise ValueError(f"Unexpected REST API response: {result}")
         
@@ -272,9 +276,8 @@ Required Format (JSON only):
             
         except json.JSONDecodeError as e:
             # If JSON parsing fails, try to fix incomplete JSON or extract manually
-            print(f"JSON parsing error: {str(e)}")
-            print(f"Response text length: {len(response_text)}")
-            print(f"Response text preview: {response_text[:500]}")
+            logger.error("JSON parsing error from Gemini response: %s", e)
+            logger.debug("Response text preview (%s chars): %s", len(response_text), response_text[:500])
             
             # Try to fix incomplete JSON by closing unclosed strings/objects
             try:
@@ -295,7 +298,7 @@ Required Format (JSON only):
                         else:
                             section['language'] = language
                 
-                print("DEBUG: Successfully fixed incomplete JSON")
+                logger.debug("Successfully fixed incomplete JSON payload from Gemini")
                 return summary_data
             except:
                 # If fixing fails, try to extract what we can
@@ -307,9 +310,7 @@ Required Format (JSON only):
     except Exception as e:
         # Any other error - log and raise to show user
         error_msg = str(e)
-        print(f"Error calling Gemini API: {error_msg}")
-        import traceback
-        traceback.print_exc()
+        logger.exception("Error calling Gemini API: %s", error_msg)
         
         # Return error message instead of silent fallback
         if language == 'ar':
@@ -539,20 +540,32 @@ def generate_chat_response(session, user_message):
 
         genai.configure(api_key=api_key)
         model = genai.GenerativeModel('gemini-2.5-flash-preview-09-2025')
-        response = model.generate_content(
-            prompt,
-            generation_config={
-                'temperature': 0.35,
-                'top_p': 0.9,
-                'top_k': 40,
-                'max_output_tokens': 4096,
-            }
-        )
-        response_text = response.text.strip()
-        parsed = _parse_structured_response(response_text)
-        return _enrich_chat_payload(parsed, user_message)
+        max_retries = getattr(settings, "AI_REQUEST_MAX_RETRIES", 2)
+        last_error: Exception | None = None
+        for attempt in range(1, max_retries + 1):
+            try:
+                response = model.generate_content(
+                    prompt,
+                    generation_config={
+                        'temperature': 0.35,
+                        'top_p': 0.9,
+                        'top_k': 40,
+                        'max_output_tokens': 4096,
+                    }
+                )
+                response_text = response.text.strip()
+                parsed = _parse_structured_response(response_text)
+                return _enrich_chat_payload(parsed, user_message)
+            except Exception as exc:
+                last_error = exc
+                logger.warning("Gemini chat attempt %s/%s failed: %s", attempt, max_retries, exc)
+                if attempt == max_retries:
+                    raise
+                time.sleep(min(2 ** attempt, 5))
+        if last_error:
+            raise last_error
     except Exception as exc:
-        print(f"DEBUG: generate_chat_response fallback due to {exc}")
+        logger.warning("generate_chat_response fallback due to %s", exc)
         return _generate_mock_chat_response(summary_context, user_message)
 
 

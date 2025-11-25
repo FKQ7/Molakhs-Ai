@@ -17,9 +17,18 @@
     {% if page_obj %}
     <div class="grid-auto-fit">
         {% for summary in page_obj %}
-        <article class="glass-panel p-6 flex flex-col gap-4 rounded-3xl border border-[var(--border-color)] hover:border-[var(--accent)] transition">
+        <article class="glass-panel p-6 flex flex-col gap-4 rounded-3xl border border-[var(--border-color)] hover:border-[var(--accent)] transition group relative">
+            
+            <!-- Delete Button -->
+            <form action="{% url 'delete_summary' summary.id %}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا الملخص نهائياً؟');" class="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                {% csrf_token %}
+                <button type="submit" class="p-2 text-red-400 hover:bg-red-500/10 rounded-full transition-colors" title="حذف الملخص">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                </button>
+            </form>
+
             <div class="flex items-center justify-between gap-3">
-                <h2 class="text-lg font-semibold text-[var(--text-primary)] truncate">{{ summary.uploaded_file.original_filename }}</h2>
+                <h2 class="text-lg font-semibold text-[var(--text-primary)] truncate pr-8">{{ summary.uploaded_file.original_filename }}</h2>
                 <span class="chip text-xs {% if summary.language == 'both' %}chip-accent{% endif %}">
                     {% if summary.language == 'ar' %}عربي{% elif summary.language == 'en' %}English{% else %}عربي + English{% endif %}
                 </span>

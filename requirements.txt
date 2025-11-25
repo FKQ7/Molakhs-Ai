@@ -6,3 +6,6 @@ Pillow>=10.0.0
 google-generativeai>=0.3.0
 requests>=2.31.0
 python-dotenv>=1.0.0
+bleach>=6.1.0
+dj-database-url>=2.3.0
+django-sslserver>=0.22

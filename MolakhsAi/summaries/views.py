@@ -8,13 +8,13 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from .models import UploadedFile, Summary, SummarySection, ChatSession, ChatMessage
 from .forms import FileUploadForm, LanguageSelectionForm
-from .utils import (
-    generate_summary as generate_ai_summary,
-    generate_chat_response,
-    normalize_summary_payload,
-)
+from .services.ai_service import AIService
+from .services.text_utils import normalize_summary_payload
 import json
+import logging
+import threading
 
+logger = logging.getLogger(__name__)
 
 def home(request):
     """Home page with upload form and recent summaries."""
@@ -47,8 +47,6 @@ def upload_file(request):
             
             uploaded_file.save()
             
-            # No text extraction needed - AI will read the file directly
-            # Redirect to language selection
             return redirect('select_language', file_id=uploaded_file.id)
         else:
             messages.error(request, 'يرجى التحقق من الملف المرفوع')
@@ -67,34 +65,59 @@ def select_language(request, file_id):
         form = LanguageSelectionForm(request.POST)
         if form.is_valid():
             language = form.cleaned_data['language']
-            return redirect('generate_summary', file_id=file_id, language=language)
+            return redirect('process_summary', file_id=file_id, language=language)
     else:
         form = LanguageSelectionForm()
     
-    # Show file info instead of text preview
     context = {
         'uploaded_file': uploaded_file,
         'form': form,
     }
     return render(request, 'summaries/select_language.html', context)
 
-
 @login_required
-def generate_summary(request, file_id, language):
-    """Generate summary and redirect to detail page."""
-    if request.method != 'GET':
-        messages.error(request, 'طريقة غير صحيحة')
-        return redirect('select_language', file_id=file_id)
-    
+def process_summary_view(request, file_id, language):
+    """
+    Renders the processing page with typing animation and
+    kicks off the background thread to generate the summary.
+    """
     uploaded_file = get_object_or_404(UploadedFile, id=file_id, user=request.user)
     
     # Check if summary already exists
     if hasattr(uploaded_file, 'summary'):
         return redirect('summary_detail', summary_id=uploaded_file.summary.id)
-    
-    # Generate AI summary - pass the file object directly
+        
+    # Reset status if failed previously so user can retry
+    if uploaded_file.processing_status == 'failed':
+        uploaded_file.processing_status = 'pending'
+        uploaded_file.processing_error = ''
+        uploaded_file.save()
+
+    # Start background thread if not already processing
+    # In production with Celery, this would be: generate_summary_task.delay(...)
+    if uploaded_file.processing_status == 'pending':
+        uploaded_file.processing_status = 'processing'
+        uploaded_file.save()
+        thread = threading.Thread(target=_run_summary_generation, args=(file_id, language))
+        thread.start()
+
+    return render(request, 'summaries/processing.html', {'file_id': file_id})
+
+
+def _run_summary_generation(file_id, language):
+    """
+    Background worker function (simulating Celery task).
+    """
+    # Re-fetch to avoid race conditions / stale objects
     try:
-        summary_data = generate_ai_summary(uploaded_file, language)
+        uploaded_file = UploadedFile.objects.get(id=file_id)
+    except UploadedFile.DoesNotExist:
+        logger.error(f"File {file_id} not found in background task")
+        return
+
+    try:
+        logger.info(f"Starting summary generation for file {file_id}")
+        summary_data = AIService.generate_summary(uploaded_file, language)
         summary_data = normalize_summary_payload(summary_data, language)
         
         # Create Summary object
@@ -104,22 +127,53 @@ def generate_summary(request, file_id, language):
             one_sentence_summary=summary_data['one_sentence_summary']
         )
         
-        # Create SummarySection objects
         for order, section_data in enumerate(summary_data['sections'], 1):
             SummarySection.objects.create(
                 summary=summary,
-                title=section_data['title'],
-                content=section_data['content'],
+                title=section_data.get('title', f'قسم {order}'),
+                content=section_data.get('content', ''),
                 order=order,
-                language=section_data['language']
+                language=section_data.get('language', language)
             )
+        
         _ensure_chat_session(summary, summary_data)
-        messages.success(request, 'تم إنشاء الملخص بنجاح!')
-        return redirect('summary_detail', summary_id=summary.id)
-    
+        
+        # Mark complete
+        uploaded_file.processing_status = 'complete'
+        uploaded_file.save()
+        logger.info(f"Summary generation complete for file {file_id}")
+
     except Exception as e:
-        messages.error(request, f'حدث خطأ أثناء إنشاء الملخص: {str(e)}')
-        return redirect('select_language', file_id=file_id)
+        logger.error(f"Background summary failed: {e}", exc_info=True)
+        uploaded_file.processing_status = 'failed'
+        uploaded_file.processing_error = str(e)
+        uploaded_file.save()
+
+
+@login_required
+def check_summary_status(request, file_id):
+    """API endpoint for frontend polling."""
+    uploaded_file = get_object_or_404(UploadedFile, id=file_id, user=request.user)
+    
+    response = {
+        'status': uploaded_file.processing_status,
+    }
+    
+    if uploaded_file.processing_status == 'complete' and hasattr(uploaded_file, 'summary'):
+        response['summary_id'] = uploaded_file.summary.id
+    elif uploaded_file.processing_status == 'failed':
+        response['error'] = uploaded_file.processing_error or "Unknown error"
+        
+    return JsonResponse(response)
+
+
+@login_required
+def generate_summary(request, file_id, language):
+    """
+    Legacy View: Redirects to new processing view to ensure backward compatibility
+    if user hits this URL directly.
+    """
+    return redirect('process_summary', file_id=file_id, language=language)
 
 
 @login_required
@@ -127,7 +181,6 @@ def summary_detail(request, summary_id):
     """Display summary in card-based layout."""
     summary = get_object_or_404(Summary, id=summary_id)
     
-    # Check if user owns this summary
     if summary.uploaded_file.user != request.user:
         messages.error(request, 'ليس لديك صلاحية لعرض هذا الملخص')
         return redirect('home')
@@ -143,14 +196,29 @@ def summary_detail(request, summary_id):
     }
     return render(request, 'summaries/summary_detail.html', context)
 
+@login_required
+@require_POST
+def delete_summary(request, summary_id):
+    """Delete a summary and its associated file."""
+    summary = get_object_or_404(Summary, id=summary_id)
+    
+    if summary.uploaded_file.user != request.user:
+        messages.error(request, 'ليس لديك صلاحية لحذف هذا الملخص')
+        return redirect('my_summaries')
+    
+    # Deleting the file will cascade delete the summary
+    summary.uploaded_file.delete()
+    
+    messages.success(request, 'تم حذف الملخص بنجاح')
+    return redirect('my_summaries')
+
 
 @login_required
 def my_summaries(request):
     """List all user's summaries."""
     summaries = Summary.objects.filter(uploaded_file__user=request.user)
     
-    # Pagination
-    paginator = Paginator(summaries, 12)  # 12 per page
+    paginator = Paginator(summaries, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
@@ -222,7 +290,9 @@ def summary_chat_reply(request, summary_id):
         render_mode='plain'
     )
 
-    ai_payload = generate_chat_response(session, user_message)
+    # Use AIService
+    ai_payload = AIService.generate_chat_response(session, user_message)
+    
     assistant_message = ChatMessage.objects.create(
         session=session,
         is_user=False,

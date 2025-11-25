@@ -7,6 +7,12 @@ class UploadedFile(models.Model):
         ('book', 'كتاب (Book)'),
         ('study_material', 'مادة دراسية (Study Material)'),
     ]
+    PROCESSING_STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('processing', 'Processing'),
+        ('complete', 'Complete'),
+        ('failed', 'Failed'),
+    ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='uploaded_files')
     file = models.FileField(upload_to='uploads/%Y/%m/%d/')
@@ -16,6 +22,8 @@ class UploadedFile(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='study_material')
     uploaded_at = models.DateTimeField(auto_now_add=True)
     extracted_text = models.TextField(blank=True)  # Store parsed text
+    processing_status = models.CharField(max_length=20, choices=PROCESSING_STATUS_CHOICES, default='pending')
+    processing_error = models.TextField(blank=True)
     
     class Meta:
         ordering = ['-uploaded_at']
@@ -24,6 +32,19 @@ class UploadedFile(models.Model):
     
     def __str__(self):
         return self.original_filename
+
+    def mark_processing(self, status: str, error: str = ""):
+        self.processing_status = status
+        self.processing_error = error
+        self.save(update_fields=['processing_status', 'processing_error'])
+
+    def delete(self, using=None, keep_parents=False):
+        storage = self.file.storage
+        file_name = self.file.name
+        result = super().delete(using=using, keep_parents=keep_parents)
+        if file_name and storage.exists(file_name):
+            storage.delete(file_name)
+        return result
 
 
 class Summary(models.Model):
